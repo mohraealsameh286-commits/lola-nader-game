@@ -1,0 +1,1280 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>خريطة كنز Lola &amp; Nader</title>
+    <!-- خطوط عربية واضحة وعصرية -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Canvas Confetti للاحتفالات -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        :root {
+            --bg-black: #090a0f;
+            --royal-blue: #1d4ed8;
+            --bright-blue: #3b82f6;
+            --crimson-red: #dc2626;
+            --bright-red: #ef4444;
+            --slate-gray: #1f2937;
+            --light-gray: #9ca3af;
+            --gold: #f59e0b;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Cairo', 'Tajawal', sans-serif;
+            background-color: var(--bg-black);
+            color: #f3f4f6;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            background-image:
+                radial-gradient(circle at 12% 15%, rgba(29, 78, 216, 0.25) 0%, transparent 45%),
+                radial-gradient(circle at 88% 75%, rgba(220, 38, 38, 0.22) 0%, transparent 45%),
+                radial-gradient(#1f2937 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 24px 24px;
+        }
+
+        /* تأثيرات حركية للمحطات والكنز */
+        @keyframes pulse-blue {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.75), 0 0 20px rgba(29, 78, 216, 0.5); }
+            50% { box-shadow: 0 0 0 12px rgba(59, 130, 246, 0), 0 0 32px rgba(59, 130, 246, 0.85); }
+        }
+
+        @keyframes pulse-gold {
+            0%, 100% { transform: scale(1); filter: drop-shadow(0 0 14px rgba(245, 158, 11, 0.75)); }
+            50% { transform: scale(1.06); filter: drop-shadow(0 0 28px rgba(245, 158, 11, 1)); }
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+
+        @keyframes pop-in {
+            0% { transform: scale(0.4) rotate(-25deg); opacity: 0; }
+            75% { transform: scale(1.15) rotate(6deg); opacity: 1; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+
+        .node-active {
+            animation: pulse-blue 2s infinite;
+            border-color: #3b82f6 !important;
+            background: linear-gradient(135deg, #1d4ed8 0%, #090a0f 100%) !important;
+        }
+
+        .node-completed {
+            border-color: #10b981 !important;
+            background: linear-gradient(135deg, #064e3b 0%, #090a0f 100%) !important;
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.3);
+        }
+
+        .node-locked {
+            border-color: #374151 !important;
+            background: #11141d !important;
+            opacity: 0.75;
+        }
+
+        .chest-unlocked {
+            animation: pulse-gold 2s infinite, float 3s ease-in-out infinite;
+        }
+
+        .shake-anim {
+            animation: shake 0.45s ease-in-out;
+        }
+
+        .pop-in-anim {
+            animation: pop-in 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        .map-path-line {
+            stroke-dasharray: 10, 10;
+            animation: dash-move 30s linear infinite;
+        }
+
+        @keyframes dash-move {
+            to { stroke-dashoffset: -1000; }
+        }
+
+        .glass-panel {
+            background: rgba(15, 18, 27, 0.94);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(55, 65, 81, 0.6);
+        }
+
+        /* إطار Polaroid للصورة في صندوق الكنز */
+        .polaroid-frame {
+            background: linear-gradient(180deg, #161b26 0%, #0d1017 100%);
+            border: 1px solid rgba(59, 130, 246, 0.5);
+            box-shadow: 0 18px 38px rgba(0, 0, 0, 0.7), 0 0 25px rgba(220, 38, 38, 0.25);
+            transform: rotate(-1.5deg);
+            transition: transform 0.35s ease;
+        }
+        .polaroid-frame:hover {
+            transform: rotate(0deg) scale(1.02);
+        }
+
+        .photo-gradient-border {
+            background: linear-gradient(135deg, #dc2626, #1d4ed8, #3b82f6, #ef4444);
+            padding: 3px;
+        }
+
+        /* شريط التمرير */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #090a0f; }
+        ::-webkit-scrollbar-thumb { background: #374151; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #dc2626; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-red-600 selection:text-white">
+
+    <!-- الهيدر العلوي -->
+    <header class="sticky top-0 glass-panel border-b border-gray-800 px-3 sm:px-5 py-3 shadow-2xl" style="z-index: 9999;">
+        <div class="max-w-3xl mx-auto">
+            <div class="flex items-center justify-between gap-2">
+                <!-- العنوان (الضغط عليه 3 مرات متتالية يفتح الإعدادات بكلمة سر) -->
+                <div id="brandTitleTrigger" class="flex items-center gap-2.5 cursor-pointer select-none" title="Lola & Nader">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-red-600 via-blue-700 to-gray-900 flex items-center justify-center shadow-md border border-red-500/40 shrink-0">
+                        <i class="fa-solid fa-compass text-white text-lg animate-spin" style="animation-duration: 14s;"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-base sm:text-xl font-black tracking-wide bg-gradient-to-l from-red-400 via-white to-blue-400 bg-clip-text text-transparent">
+                            خريطة كنز Lola &amp; Nader
+                        </h1>
+                        <p class="text-[11px] text-gray-400 font-semibold">10 محطات من ذكرياتنا لحد الكنز 🗺️❤️</p>
+                    </div>
+                </div>
+
+                <!-- زر الصوت + زر فتح الإعدادات المحمي -->
+                <div class="flex items-center gap-2">
+                    <button type="button" id="soundToggleBtn" onclick="toggleSound()" class="w-9 h-9 rounded-xl bg-gray-800 hover:bg-gray-700 border border-gray-700 flex items-center justify-center text-gray-200 transition cursor-pointer" title="تشغيل/كتم الصوت">
+                        <i id="soundIcon" class="fa-solid fa-volume-high text-sm text-blue-400"></i>
+                    </button>
+
+                    <button type="button" id="headerSettingsBtn" onclick="switchView('settings')" class="w-9 h-9 rounded-xl bg-gray-900 hover:bg-gray-800 border border-gray-800 flex items-center justify-center text-gray-500 hover:text-red-400 transition cursor-pointer" title="إعدادات Lola">
+                        <i class="fa-solid fa-lock text-xs"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- شريط التقدم (يظهر في وضع الخريطة) -->
+            <div id="progressWrapper" class="mt-3">
+                <div class="flex justify-between items-center text-xs mb-1">
+                    <span class="text-gray-300 font-bold" id="progressText">التقدم: 0/10 محطات</span>
+                    <span class="text-blue-400 font-extrabold" id="progressPercent">0%</span>
+                </div>
+                <div class="w-full h-2.5 bg-gray-800 rounded-full overflow-hidden border border-gray-700">
+                    <div id="progressBar" class="h-full bg-gradient-to-l from-red-500 via-blue-500 to-emerald-400 transition-all duration-700 rounded-full" style="width: 0%;"></div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- العرض الأول: خريطة اللعب التفاعلية (10 محطات + صندوق الكنز) -->
+    <main id="gameView" class="flex-1 max-w-2xl w-full mx-auto px-4 py-6 relative">
+        <!-- بطاقة القواعد الترحيبية -->
+        <div class="glass-panel rounded-2xl p-4 mb-8 border-r-4 border-r-red-600 shadow-xl relative overflow-hidden">
+            <div class="flex items-start gap-3">
+                <div class="w-10 h-10 rounded-full bg-red-600/20 border border-red-500/40 flex items-center justify-center shrink-0 mt-0.5">
+                    <i class="fa-solid fa-heart text-red-500"></i>
+                </div>
+                <div>
+                    <h2 class="font-extrabold text-sm sm:text-base text-white mb-1">أهلاً يا نادر في خريطة ذكرياتنا! 🧭</h2>
+                    <p class="text-xs sm:text-sm text-gray-300 leading-relaxed">
+                        قدامك <span class="text-blue-400 font-bold">10 محطات</span> من أحلى ذكرياتنا.. جاوب صح عشان تفتح المحطة اللي بعدها وتوصل لـ <span class="text-amber-400 font-bold">صندوق الكنز</span>، وخلي بالك: <span class="text-red-400 font-bold">أي إجابة غلط هترجعك من الأول تاني!</span>
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- حاوية الخريطة المتعرجة -->
+        <div id="mapContainer" class="relative py-4 flex flex-col items-center">
+            <svg id="mapSvg" class="absolute inset-0 w-full h-full pointer-events-none z-0" preserveAspectRatio="none">
+                <path id="bgPath" fill="none" stroke="#374151" stroke-width="4" stroke-linecap="round" class="map-path-line" d=""></path>
+                <path id="activePath" fill="none" stroke="url(#gradPath)" stroke-width="5" stroke-linecap="round" class="transition-all duration-700" d=""></path>
+                <defs>
+                    <linearGradient id="gradPath" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="#3b82f6"></stop>
+                        <stop offset="50%" stop-color="#dc2626"></stop>
+                        <stop offset="100%" stop-color="#f59e0b"></stop>
+                    </linearGradient>
+                </defs>
+            </svg>
+
+            <!-- المحطات الـ 10 -->
+            <div id="stationsWrapper" class="w-full flex flex-col gap-9 z-10 relative"></div>
+
+            <!-- صندوق الكنز الذهبي في النهاية -->
+            <div class="mt-14 z-10 flex flex-col items-center">
+                <button type="button" id="treasureChestBtn" onclick="handleTreasureClick()" class="group relative w-36 h-36 sm:w-40 sm:h-40 rounded-3xl glass-panel border-2 border-gray-700 flex flex-col items-center justify-center transition-all duration-500 cursor-pointer">
+                    <div id="chestGlow" class="hidden absolute inset-0 rounded-3xl bg-amber-500/20 blur-md"></div>
+                    <div id="chestIconWrap" class="text-5xl sm:text-6xl mb-2 transition-transform duration-300 group-hover:scale-110">🔒</div>
+                    <span id="chestLabel" class="text-xs font-extrabold text-gray-400 px-3 py-1 rounded-full bg-gray-900/95 border border-gray-700">صندوق الكنز مقفول</span>
+                </button>
+                <p id="chestHint" class="text-xs text-gray-400 mt-3 text-center font-semibold">كمّل الـ 10 محطات صح عشان تفتح الصندوق ✨</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- العرض الثاني: صفحة إعدادات الأسئلة والإجابات والصورة (Lola) -->
+    <section id="settingsView" class="flex-1 max-w-3xl w-full mx-auto px-4 py-6 hidden">
+        <div class="glass-panel rounded-3xl p-5 sm:p-7 border border-blue-500/40 shadow-2xl space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-800 pb-4">
+                <div>
+                    <h2 class="text-lg sm:text-2xl font-black text-white flex items-center gap-2">
+                        <i class="fa-solid fa-wand-magic-sparkles text-red-500"></i>
+                        <span>إعداد الأسئلة والإجابات والصورة (Lola)</span>
+                    </h2>
+                    <p class="text-xs sm:text-sm text-gray-400 mt-1">
+                        عدّلي هنا أسئلة وإجابات الـ 10 محطات أو ارفعي صورتكم الحلوة وبعدها حمّلي الملف الجاهز لنادر!
+                    </p>
+                </div>
+                <button type="button" onclick="switchView('game')" class="px-4 py-2.5 rounded-xl bg-gray-800 hover:bg-gray-700 border border-gray-700 text-xs font-extrabold text-gray-200 flex items-center justify-center gap-1.5 shrink-0 cursor-pointer">
+                    <i class="fa-solid fa-arrow-right"></i>
+                    <span>رجوع للخريطة</span>
+                </button>
+            </div>
+
+            <!-- 1. قسم رفع صورة الكوبل -->
+            <div class="bg-gradient-to-l from-blue-950/50 to-red-950/40 rounded-2xl p-4 sm:p-5 border border-blue-500/35">
+                <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <div class="flex-1 text-center sm:text-right">
+                        <h3 class="text-sm sm:text-base font-black text-white flex items-center justify-center sm:justify-start gap-2 mb-1.5">
+                            <i class="fa-solid fa-camera-retro text-red-400"></i>
+                            <span>صورتكم جوه صندوق الكنز 📸</span>
+                        </h3>
+                        <p class="text-xs text-gray-300 leading-relaxed mb-3">
+                            اختاري صورتكم من جهازك عشان تظهر لنادر في إطار رومانسي جنب رسالتك أول ما يفتح الكنز.
+                        </p>
+                        <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                            <label class="cursor-pointer px-4 py-2.5 rounded-xl bg-gradient-to-l from-red-600 to-blue-700 hover:from-red-500 hover:to-blue-600 text-white font-extrabold text-xs shadow-md transition inline-flex items-center gap-1.5">
+                                <i class="fa-solid fa-upload"></i>
+                                <span>اختيار صورة من الجهاز</span>
+                                <input type="file" id="couplePhotoInput" accept="image/*" class="hidden" onchange="handlePhotoUpload(event)">
+                            </label>
+                            <button type="button" id="removePhotoBtn" onclick="removeUploadedPhoto()" class="hidden px-3 py-2.5 rounded-xl bg-gray-800 hover:bg-red-900/70 border border-gray-700 text-xs text-red-400 font-bold transition cursor-pointer">
+                                حذف الصورة
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="w-28 h-28 rounded-2xl bg-gray-900 border-2 border-dashed border-blue-500/50 flex items-center justify-center overflow-hidden shrink-0 shadow-inner">
+                        <img id="setupPhotoPreview" src="" alt="معاينة الصورة" class="w-full h-full object-cover hidden">
+                        <div id="setupPhotoEmptyIcon" class="text-center text-gray-500 p-2">
+                            <i class="fa-regular fa-heart text-2xl block mb-1 text-red-400/70"></i>
+                            <span class="text-[10px] font-bold">معاينة الصورة</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. قسم تعديل رسالة صندوق الكنز -->
+            <div class="bg-gray-900/90 rounded-2xl p-4 sm:p-5 border border-gray-800">
+                <label for="setupTreasureMessage" class="block text-xs sm:text-sm font-black text-amber-400 mb-2">
+                    <i class="fa-solid fa-envelope-open-text ml-1"></i>
+                    رسالة صندوق الكنز النهائية (اللي هتظهر مع الصورة):
+                </label>
+                <textarea id="setupTreasureMessage" rows="4" class="w-full px-3.5 py-3 rounded-xl bg-black/80 border border-gray-700 focus:border-amber-500 focus:outline-none text-xs sm:text-sm text-gray-100 leading-relaxed font-bold"></textarea>
+            </div>
+
+            <!-- 3. قسم تعديل أسئلة وإجابات المحطات الـ 10 -->
+            <div>
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-sm sm:text-base font-black text-blue-400 flex items-center gap-2">
+                        <i class="fa-solid fa-list-check text-red-500"></i>
+                        <span>أسئلة وإجابات المحطات الـ 10:</span>
+                    </h3>
+                    <span class="text-[11px] text-gray-400 font-semibold">افصلي بين الإجابات المقبولة بفاصلة ( , )</span>
+                </div>
+
+                <div id="setupFieldsContainer" class="space-y-3.5"></div>
+            </div>
+
+            <!-- 4. أزرار الحفظ والمعاينة وتحميل الملف لنادر -->
+            <div class="bg-gray-900/95 rounded-2xl p-4 sm:p-5 border border-blue-500/35 space-y-3 sticky bottom-2 shadow-2xl">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <button type="button" onclick="saveSetupAndStart()" class="py-3.5 px-4 rounded-xl bg-gradient-to-l from-blue-600 to-blue-800 hover:from-blue-500 hover:to-blue-700 text-white font-extrabold text-xs sm:text-sm shadow-lg transition flex items-center justify-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-floppy-disk"></i>
+                        <span>حفظ التعديلات</span>
+                    </button>
+
+                    <button type="button" onclick="previewTreasureChestDirectly()" class="py-3.5 px-4 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/60 text-amber-300 font-extrabold text-xs sm:text-sm transition flex items-center justify-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-eye"></i>
+                        <span>معاينة صندوق الكنز الآن</span>
+                    </button>
+
+                    <button type="button" onclick="downloadStandaloneGame()" class="py-3.5 px-4 rounded-xl bg-gradient-to-l from-emerald-600 to-teal-800 hover:from-emerald-500 hover:to-teal-700 text-white font-extrabold text-xs sm:text-sm shadow-lg transition flex items-center justify-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-file-arrow-down"></i>
+                        <span>تحميل ملف اللعبة جاهز لنادر</span>
+                    </button>
+                </div>
+
+                <p id="settingsStatusBanner" class="hidden text-xs text-emerald-300 font-bold text-center leading-relaxed bg-emerald-950/70 p-3 rounded-xl border border-emerald-500/40"></p>
+            </div>
+        </div>
+    </section>
+
+    <!-- الفوتر -->
+    <footer class="py-4 px-4 text-center border-t border-gray-800/80 bg-black/60 text-xs text-gray-500">
+        صُنع بكل حب خصيصاً لـ <span class="text-red-400 font-bold">Lola</span> &amp; <span class="text-blue-400 font-bold">Nader</span> ❤️
+    </footer>
+
+    <!-- نافذة كلمة السر للإعدادات (بدلاً من prompt) -->
+    <div id="passModal" class="fixed inset-0 items-center justify-center p-4 bg-black/85 backdrop-blur-sm hidden" style="z-index: 10005;">
+        <div class="glass-panel w-full max-w-xs rounded-3xl p-6 border border-red-500/50 shadow-2xl text-center">
+            <div class="w-12 h-12 mx-auto rounded-2xl bg-red-600/20 border border-red-500/40 flex items-center justify-center text-red-400 text-xl mb-3">
+                <i class="fa-solid fa-lock"></i>
+            </div>
+            <h3 class="text-base font-black text-white mb-1">إعدادات Lola الخاصة</h3>
+            <p class="text-xs text-gray-400 mb-4">أدخلي كلمة السر لفتح صفحة التعديل</p>
+            <input type="password" id="lolaPassInput" placeholder="كلمة السر..." onkeypress="if(event.key==='Enter') verifyLolaPass()" class="w-full px-4 py-2.5 rounded-xl bg-gray-900 border border-gray-700 focus:border-red-500 focus:outline-none text-white text-center font-bold mb-2">
+            <p id="passErrorMsg" class="hidden text-xs text-red-400 font-bold mb-3">كلمة السر غير صحيحة!</p>
+            <div class="flex gap-2">
+                <button type="button" onclick="verifyLolaPass()" class="flex-1 py-2.5 rounded-xl bg-gradient-to-l from-red-600 to-blue-700 text-white font-extrabold text-xs cursor-pointer">دخول</button>
+                <button type="button" onclick="closePassModal()" class="px-4 py-2.5 rounded-xl bg-gray-800 text-gray-300 font-bold text-xs cursor-pointer">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة السؤال للمحطة الحالية -->
+    <div id="questionModal" class="fixed inset-0 items-center justify-center p-4 bg-black/85 backdrop-blur-sm hidden" style="z-index: 10000;">
+        <div id="questionModalCard" class="glass-panel w-full max-w-md rounded-3xl p-6 border border-blue-500/50 shadow-2xl relative">
+            <button type="button" onclick="closeQuestionModal()" class="absolute top-4 left-4 w-8 h-8 rounded-full bg-gray-800 hover:bg-gray-700 text-gray-300 hover:text-white flex items-center justify-center transition cursor-pointer">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-950/90 border border-blue-500/40 text-blue-300 text-xs font-bold mb-4">
+                <i class="fa-solid fa-location-dot text-red-500"></i>
+                <span id="modalStationBadge">المحطة الأولى</span>
+            </div>
+
+            <h3 id="modalQuestionText" class="text-lg sm:text-xl font-extrabold text-white leading-relaxed mb-5"></h3>
+
+            <div class="mb-4">
+                <label for="answerInput" class="block text-xs text-gray-400 font-semibold mb-2">اكتب إجابتك هنا يا نادر:</label>
+                <input type="text" id="answerInput" autocomplete="off" placeholder="اكتب الإجابة..." onkeypress="if(event.key === 'Enter') submitAnswer()" class="w-full px-4 py-3.5 rounded-2xl bg-gray-900 border-2 border-gray-700 focus:border-blue-500 focus:outline-none text-white font-bold text-base placeholder-gray-600 transition">
+                <p id="hintTextDisplay" class="hidden text-xs text-amber-400 mt-2 font-semibold">
+                    <i class="fa-regular fa-lightbulb ml-1"></i> تلميح: <span id="hintContent"></span>
+                </p>
+            </div>
+
+            <div class="flex gap-2">
+                <button type="button" onclick="submitAnswer()" class="flex-1 py-3.5 px-5 rounded-2xl bg-gradient-to-l from-red-600 to-blue-700 hover:from-red-500 hover:to-blue-600 text-white font-extrabold text-sm sm:text-base shadow-lg active:scale-95 transition flex items-center justify-center gap-2 cursor-pointer">
+                    <span>تأكيد الإجابة</span>
+                    <i class="fa-solid fa-paper-plane"></i>
+                </button>
+                <button type="button" id="showHintBtn" onclick="revealHint()" title="تلميح صغير" class="px-4 py-3.5 rounded-2xl bg-gray-800 hover:bg-gray-700 border border-gray-700 text-amber-400 font-bold text-sm transition cursor-pointer">
+                    <i class="fa-regular fa-lightbulb"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة نتيجة الإجابة (صح / غلط وإعادة من الأول) -->
+    <div id="feedbackModal" class="fixed inset-0 hidden items-center justify-center p-4 bg-black/85 backdrop-blur-md" style="z-index: 10001;">
+        <div id="feedbackCard" class="glass-panel w-full max-w-sm rounded-3xl p-6 text-center border shadow-2xl relative">
+            <div id="feedbackIconContainer" class="w-24 h-24 mx-auto rounded-full flex items-center justify-center mb-4"></div>
+            <h3 id="feedbackTitle" class="text-xl font-black mb-2"></h3>
+            <p id="feedbackMessage" class="text-sm text-gray-200 leading-relaxed mb-6 font-semibold"></p>
+            <button type="button" id="feedbackActionBtn" onclick="closeFeedbackModal()" class="w-full py-3.5 rounded-2xl font-extrabold text-white text-base shadow-lg transition active:scale-95 cursor-pointer">
+                كمّل الرحلة
+            </button>
+        </div>
+    </div>
+
+    <!-- نافذة الكنز النهائي (الصورة في إطار Polaroid + رسالة لولا) -->
+    <div id="treasureModal" class="fixed inset-0 hidden items-center justify-center p-3 sm:p-5 bg-black/90 backdrop-blur-md overflow-y-auto" style="z-index: 10002;">
+        <div class="glass-panel w-full max-w-3xl rounded-3xl p-5 sm:p-7 border-2 border-amber-500/60 shadow-[0_0_55px_rgba(245,158,11,0.35)] relative my-auto text-center">
+            <span class="inline-block px-4 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-extrabold mb-2">
+                مبروك يا نادر! فتحت صندوق الكنز 👑🎉
+            </span>
+
+            <h2 class="text-xl sm:text-2xl font-black bg-gradient-to-l from-red-400 via-amber-200 to-blue-400 bg-clip-text text-transparent mb-5">
+                أغلى كنز في حياتي.. صورتنا ورسالتي ليك ❤️
+            </h2>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center mb-6">
+                <!-- إطار الصورة Polaroid -->
+                <div class="md:col-span-5 flex justify-center">
+                    <div id="uploadedPhotoWrapper" class="hidden polaroid-frame rounded-2xl p-3 pb-4 w-full max-w-[270px] mx-auto">
+                        <div class="photo-gradient-border rounded-xl overflow-hidden">
+                            <img id="treasureCoupleImg" src="" alt="Lola & Nader" class="w-full h-60 sm:h-64 object-cover rounded-[9px] block">
+                        </div>
+                        <div class="mt-3 flex items-center justify-between px-1">
+                            <span class="text-xs font-black bg-gradient-to-l from-red-400 to-blue-400 bg-clip-text text-transparent">Lola &amp; Nader</span>
+                            <span class="text-[11px] text-gray-400 font-bold">أحلى ذكرى ❤️</span>
+                        </div>
+                    </div>
+
+                    <div id="noPhotoPlaceholder" class="polaroid-frame rounded-2xl border-2 border-dashed border-blue-500/50 p-5 w-full max-w-[270px] mx-auto flex flex-col items-center justify-center min-h-[240px]">
+                        <div class="w-14 h-14 rounded-full bg-red-600/20 border border-red-500/40 flex items-center justify-center text-red-400 text-2xl mb-3">
+                            <i class="fa-solid fa-camera-retro"></i>
+                        </div>
+                        <p class="text-xs font-extrabold text-gray-200 mb-1.5">مكان صورتكم الحلوة هنا 📸</p>
+                        <p class="text-[11px] text-gray-400 leading-relaxed">أحلى ذكرى تجمع Lola &amp; Nader</p>
+                    </div>
+                </div>
+
+                <!-- بطاقة الرسالة الرومانسية -->
+                <div class="md:col-span-7 text-right">
+                    <div class="bg-gradient-to-br from-gray-900/95 via-slate-900/95 to-black/95 rounded-2xl p-5 sm:p-6 border border-red-500/40 shadow-inner relative">
+                        <div class="flex items-center justify-between mb-3 pb-2 border-b border-gray-800">
+                            <span class="text-xs font-extrabold text-blue-400 flex items-center gap-1.5">
+                                <i class="fa-solid fa-heart text-red-500"></i>
+                                <span>من قلب Lola إلى Nader</span>
+                            </span>
+                            <i class="fa-solid fa-quote-left text-red-500/30 text-xl"></i>
+                        </div>
+
+                        <p id="finalTreasureMessageDisplay" class="text-sm sm:text-base text-gray-100 leading-loose font-bold"></p>
+
+                        <div class="mt-4 pt-3 border-t border-gray-800/80 flex items-center justify-between">
+                            <span class="text-[11px] text-gray-400 font-semibold">إلى الأبد سوا 💍</span>
+                            <span class="text-xs font-black text-red-400">بحبك أوووي ❤️</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full bg-gradient-to-l from-red-950/90 to-blue-950/90 border border-red-500/40 text-sm sm:text-base font-black text-white mb-5 shadow-md">
+                <span>Lola &amp; Nader Forever</span>
+                <i class="fa-solid fa-heart text-red-500 animate-ping" style="animation-duration: 1.5s;"></i>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-2.5 max-w-md mx-auto">
+                <button type="button" onclick="fireConfetti()" class="flex-1 py-3 px-4 rounded-2xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/50 text-amber-300 font-extrabold text-sm transition cursor-pointer">
+                    احتفل تاني 🎊
+                </button>
+                <button type="button" onclick="closeTreasureModal()" class="flex-1 py-3 px-4 rounded-2xl bg-gradient-to-l from-red-600 to-blue-700 text-white font-extrabold text-sm shadow-lg transition cursor-pointer">
+                    إغلاق
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- البيانات المدمجة (تُحدّث تلقائياً عند تحميل ملف جديد من الإعدادات) -->
+    <script id="bakedGameData">
+        window.__BAKED_LOLA_NADER_DATA__ = {
+            treasureMessage: "عايزه اقولك كل سنه وانت معايا كل سنه وانت دايما في ضهري كل سنه وانت بطبطب عليا شكرا علي كل حاجه عملتها علشاني ولسه هتعملها لو ضيعت مني الحب مش هلاقيه تاني انت معني كل حاجه حلوه في الدنيا ربنا يخليك ليا ونفضل سوا العمر كلو ونفضل ماسكين في ايد بعض لحد ما نكبر في السن ونعجز بحبك اوووي",
+            couplePhotoDataUrl: "",
+            stations: [
+                {
+                    id: 1,
+                    badge: "المحطة الأولى",
+                    icon: "fa-map-pin",
+                    question: "اكتر كلمه بكرها؟",
+                    answers: ["الكاتدرائية"],
+                    hint: "كلمه بتقولهالي وبتعصبني"
+                },
+                {
+                    id: 2,
+                    badge: "المحطة الثانية",
+                    icon: "fa-hourglass-half",
+                    question: "فاكر أمتي شوفنا بعض بعد 7 سنين(اذكرالمكان)؟",
+                    answers: ["بيتنا"],
+                    hint: "اليوم أو السنة أو الشهر اللي القدر جمعنا فيها من تاني بعد 7 سنين"
+                },
+                {
+                    id: 3,
+                    badge: "المحطة الثالثة",
+                    icon: "fa-ring",
+                    question: "اتقدمتلي في اجازه عيد إيه ويوم ايه وشهر كام؟",
+                    answers: ["عيد الاضحي يوم الاحد شهر يونيو"],
+                    hint: "أحلى تاريخ بدأنا فيه مشوارنا الرسمي سوا 💍"
+                },
+                {
+                    id: 4,
+                    badge: "المحطة الرابعة",
+                    icon: "fa-star",
+                    question: "فاكر كنت لبسه ايه أول ديت لينا(مع وصف اللبس)؟",
+                    answers: ["تيشرت اسود وبنطلون شارلستون وكوتشي ابيض"],
+                    hint: "يوم مستحيل يتنسي في ذاكرتنا إحنا الاتنين"
+                },
+                {
+                    id: 5,
+                    badge: "المحطة الخامسة",
+                    icon: "fa-user-secret",
+                    question: "سر بينا محدش يعرفو غيرنا؟",
+                    answers: ["سيكرت نونو"],
+                    hint: "حاجة خاصة بين Lola و Nader وبس 🤫"
+                },
+                {
+                    id: 6,
+                    badge: "المحطة السادسة",
+                    icon: "fa-utensils",
+                    question: "اكتر اكله بنحب نأكلها سوا؟",
+                    answers: ["كبده"],
+                    hint: "أكتر أكلة بنتفق عليها وقت الجوع 😋"
+                },
+                {
+                    id: 7,
+                    badge: "المحطة السابعة",
+                    icon: "fa-music",
+                    question: "أغنيتي المفضلة اللي عايزه ارقص عليها سلو في فرحنا؟",
+                    answers: ["في عيونك"],
+                    hint: "أغنية أول ما بتشتغل بنفتكر بعض على طول 🎶"
+                },
+                {
+                    id: 8,
+                    badge: "المحطة الثامنة",
+                    icon: "fa-face-laugh-beam",
+                    question: "أكتر موقف ضحكنا فيه من قلبنا سوا؟",
+                    answers: ["نسكافيه بلبن"],
+                    hint: "موقف كل ما نفتكره بنموت من الضحك 😂"
+                },
+                {
+                    id: 9,
+                    badge: "المحطة التاسعة",
+                    icon: "fa-gift",
+                    question: "أول هدية مني احتفظ بيها؟",
+                    answers: ["صورتك"],
+                    hint: "حاجة حلوة لسه محتفظين بيها من بدايتنا 🎁"
+                },
+                {
+                    id: 10,
+                    badge: "المحطة العاشرة (الأخيرة)",
+                    icon: "fa-plane-departure",
+                    question: "أكبر حلم نفسنا نحققه سوا في المستقبل؟",
+                    answers: ["كينستنا الصغيرة"],
+                    hint: "حلمنا الكبير اللي بنخططله سوا ✈️❤️"
+                }
+            ]
+        };
+    </script>
+
+    <script>
+        // ==========================================================
+        // 1. تحميل البيانات الأساسية المدمجة (بدون الاعتماد على localStorage)
+        // ==========================================================
+        const ENCOURAGING_MESSAGES = [
+            "برافو يا حبيبي! ذاكرتك حديد ومفيش تفصيلة مع لولا بتفوتك ❤️🔥",
+            "شطور يا نادر! خطوة كمان وتقرب أكتر من صندوق الكنز 💙✨",
+            "أيوه كده! مفيش حاجة بتفوتك أبداً لما الموضوع يخص لولا 😍👏",
+            "عاش يا بطل! واضح إن كل لحظة بينكم محفورة في قلبك 🗺️💎",
+            "إجابة صح 100%! لولا فخورة بيك دلوقتي.. كمّل يا نادر 🚀❤️"
+        ];
+
+        const baked = window.__BAKED_LOLA_NADER_DATA__ || {};
+        let stations = JSON.parse(JSON.stringify(baked.stations || []));
+        let treasureMessage = baked.treasureMessage || "";
+        let couplePhotoDataUrl = baked.couplePhotoDataUrl || "";
+
+        let unlockedStep = 1; // 1..10 للمحطات، 11 يعني الكنز مفتوح
+        let activeStationId = null;
+        let soundEnabled = true;
+        let isSettingsUnlocked = false;
+        const LOLA_SETTINGS_PASS = "lola2026";
+        let secretClickCount = 0;
+        let secretClickTimer = null;
+
+        // ==========================================================
+        // 2. دالة تطبيع النصوص العربية للمقارنة المرنة
+        // ==========================================================
+        function normalizeArabic(text) {
+            if (!text) return "";
+            return text
+                .toString()
+                .trim()
+                .toLowerCase()
+                .replace(/[\u064B-\u065F\u0670]/g, '') // إزالة التشكيل
+                .replace(/[أإآٱ]/g, 'ا')               // توحيد الألف
+                .replace(/ة/g, 'ه')                    // توحيد التاء المربوطة
+                .replace(/ى/g, 'ي')                    // توحيد الياء والألف المقصورة
+                .replace(/[ؤئ]/g, 'ء')                 // توحيد الهمزات
+                .replace(/[^\u0621-\u064Aa-z0-9\s]/g, ' ') // إزالة علامات الترقيم
+                .replace(/\s+/g, ' ')                  // توحيد المسافات الزائدة
+                .trim();
+        }
+
+        // التحقق المرن: تطابق تام أو احتواء (includes) في أي من الاتجاهين
+        function checkAnswerMatch(userInput, acceptedAnswers) {
+            const cleanUser = normalizeArabic(userInput);
+            if (!cleanUser) return false;
+
+            return acceptedAnswers.some(ans => {
+                const cleanAns = normalizeArabic(ans);
+                if (!cleanAns) return false;
+                return cleanUser === cleanAns || cleanUser.includes(cleanAns) || (cleanUser.length >= 3 && cleanAns.includes(cleanUser));
+            });
+        }
+
+        // ==========================================================
+        // 3. المؤثرات الصوتية (Web Audio API)
+        // ==========================================================
+        let audioCtx = null;
+        function getAudioCtx() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) audioCtx = new AudioContextClass();
+            }
+            return audioCtx;
+        }
+
+        function playSound(type) {
+            if (!soundEnabled) return;
+            try {
+                const ctx = getAudioCtx();
+                if (!ctx) return;
+                if (ctx.state === 'suspended') ctx.resume();
+
+                const now = ctx.currentTime;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+
+                if (type === 'success') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(523.25, now);
+                    osc.frequency.setValueAtTime(659.25, now + 0.1);
+                    osc.frequency.setValueAtTime(783.99, now + 0.2);
+                    osc.frequency.setValueAtTime(1046.50, now + 0.3);
+                    gain.gain.setValueAtTime(0.22, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.6);
+                    osc.start(now);
+                    osc.stop(now + 0.6);
+                } else if (type === 'error') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(210, now);
+                    osc.frequency.linearRampToValueAtTime(105, now + 0.45);
+                    gain.gain.setValueAtTime(0.22, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+                    osc.start(now);
+                    osc.stop(now + 0.5);
+                } else if (type === 'treasure') {
+                    const notes = [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50];
+                    notes.forEach((freq, idx) => {
+                        const o = ctx.createOscillator();
+                        const g = ctx.createGain();
+                        o.type = 'sine';
+                        o.connect(g);
+                        g.connect(ctx.destination);
+                        o.frequency.setValueAtTime(freq, now + idx * 0.12);
+                        g.gain.setValueAtTime(0.2, now + idx * 0.12);
+                        g.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.12 + 0.35);
+                        o.start(now + idx * 0.12);
+                        o.stop(now + idx * 0.12 + 0.35);
+                    });
+                }
+            } catch (e) {
+                console.warn("Audio error:", e);
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const icon = document.getElementById('soundIcon');
+            icon.className = soundEnabled
+                ? 'fa-solid fa-volume-high text-sm text-blue-400'
+                : 'fa-solid fa-volume-xmark text-sm text-gray-500';
+        }
+
+        function fireConfetti() {
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 90,
+                    spread: 70,
+                    origin: { y: 0.6 },
+                    colors: ['#3b82f6', '#dc2626', '#f59e0b', '#10b981', '#ffffff']
+                });
+            }
+        }
+
+        // ==========================================================
+        // 4. رسم خريطة المحطات الـ 10 والمسار المتعرج
+        // ==========================================================
+        function renderMap() {
+            const wrapper = document.getElementById('stationsWrapper');
+            wrapper.innerHTML = '';
+
+            const completedCount = Math.min(unlockedStep - 1, 10);
+            const pct = Math.round((completedCount / 10) * 100);
+            document.getElementById('progressText').innerText = `التقدم: ${completedCount}/10 محطات`;
+            document.getElementById('progressPercent').innerText = `${pct}%`;
+            document.getElementById('progressBar').style.width = `${pct}%`;
+
+            const alignments = [
+                'self-start mr-2 sm:mr-10',
+                'self-center',
+                'self-end ml-2 sm:ml-10',
+                'self-center'
+            ];
+
+            stations.forEach((st, idx) => {
+                const isCompleted = st.id < unlockedStep;
+                const isActive = st.id === unlockedStep;
+                const isLocked = st.id > unlockedStep;
+
+                const alignClass = alignments[idx % alignments.length];
+                let cardClass = 'node-locked cursor-not-allowed';
+                let circleClass = 'bg-gray-900 border-gray-700';
+                let circleContent = `<span class="text-lg font-black text-gray-500">${st.id}</span>`;
+                let badgeClass = 'text-gray-400';
+                let statusHtml = `<span class="text-[11px] font-bold text-gray-500 flex items-center gap-1"><i class="fa-solid fa-lock"></i> مقفولة</span>`;
+                let qTextClass = 'text-gray-500 blur-[1.5px] select-none';
+                let qText = 'سؤال سري.. افتح المحطة السابقة أولاً';
+                let chevronHtml = '';
+
+                if (isActive) {
+                    cardClass = 'node-active hover:scale-[1.02] active:scale-95 cursor-pointer';
+                    circleClass = 'bg-gradient-to-br from-red-600 to-blue-700 border-blue-400';
+                    circleContent = `<i class="fa-solid ${st.icon} text-xl text-white"></i>`;
+                    badgeClass = 'text-red-400';
+                    statusHtml = `<span class="text-[11px] font-bold text-blue-400 flex items-center gap-1"><i class="fa-solid fa-compass fa-spin"></i> محطتك الحالية</span>`;
+                    qTextClass = 'text-gray-100';
+                    qText = st.question;
+                    chevronHtml = `<div class="shrink-0 text-blue-400 animate-pulse"><i class="fa-solid fa-chevron-left"></i></div>`;
+                } else if (isCompleted) {
+                    cardClass = 'node-completed cursor-pointer opacity-95';
+                    circleClass = 'bg-emerald-900/80 border-emerald-400';
+                    circleContent = `<i class="fa-solid fa-check text-xl text-emerald-300"></i>`;
+                    badgeClass = 'text-emerald-300';
+                    statusHtml = `<span class="text-[11px] font-bold text-emerald-400 flex items-center gap-1"><i class="fa-solid fa-circle-check"></i> تم الحل</span>`;
+                    qTextClass = 'text-gray-200';
+                    qText = st.question;
+                }
+
+                const nodeDiv = document.createElement('div');
+                nodeDiv.className = `station-node w-[86%] sm:w-[74%] ${alignClass} transition-all duration-300`;
+                nodeDiv.innerHTML = `
+                    <button type="button" onclick="openStation(${st.id})" class="w-full text-right p-4 rounded-2xl border-2 ${cardClass} shadow-xl transition-transform duration-200 flex items-center gap-3.5 relative overflow-hidden">
+                        <div id="nodeCircle_${st.id}" class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl shrink-0 flex items-center justify-center border ${circleClass} shadow-inner">
+                            ${circleContent}
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center justify-between gap-2 mb-1">
+                                <span class="text-xs font-extrabold ${badgeClass}">${st.badge}</span>
+                                ${statusHtml}
+                            </div>
+                            <p class="text-xs sm:text-sm font-bold ${qTextClass} truncate">${qText}</p>
+                        </div>
+                        ${chevronHtml}
+                    </button>
+                `;
+                wrapper.appendChild(nodeDiv);
+            });
+
+            // تحديث حالة صندوق الكنز
+            const chestBtn = document.getElementById('treasureChestBtn');
+            const chestGlow = document.getElementById('chestGlow');
+            const chestIcon = document.getElementById('chestIconWrap');
+            const chestLabel = document.getElementById('chestLabel');
+            const chestHint = document.getElementById('chestHint');
+
+            if (unlockedStep > 10) {
+                chestBtn.classList.add('chest-unlocked', 'border-amber-400');
+                chestBtn.classList.remove('border-gray-700');
+                chestGlow.classList.remove('hidden');
+                chestIcon.innerText = '🎁';
+                chestLabel.innerText = 'افتح الكنز يا نادر!';
+                chestLabel.className = 'text-xs font-extrabold text-amber-300 px-3 py-1 rounded-full bg-amber-950/90 border border-amber-400';
+                chestHint.innerText = 'ألف مبروك! دوس على الصندوق دلوقتي ✨🎉';
+            } else {
+                chestBtn.classList.remove('chest-unlocked', 'border-amber-400');
+                chestBtn.classList.add('border-gray-700');
+                chestGlow.classList.add('hidden');
+                chestIcon.innerText = '🔒';
+                chestLabel.innerText = 'صندوق الكنز مقفول';
+                chestLabel.className = 'text-xs font-extrabold text-gray-400 px-3 py-1 rounded-full bg-gray-900/95 border border-gray-700';
+                chestHint.innerText = 'كمّل الـ 10 محطات صح عشان تفتح الصندوق ✨';
+            }
+
+            requestAnimationFrame(drawMapPath);
+        }
+
+        function drawMapPath() {
+            const container = document.getElementById('mapContainer');
+            const svg = document.getElementById('mapSvg');
+            const bgPath = document.getElementById('bgPath');
+            const activePath = document.getElementById('activePath');
+            if (!container || !svg || !bgPath) return;
+
+            const containerRect = container.getBoundingClientRect();
+            const points = [];
+
+            stations.forEach(st => {
+                const el = document.getElementById(`nodeCircle_${st.id}`);
+                if (el) {
+                    const r = el.getBoundingClientRect();
+                    points.push({
+                        x: (r.left - containerRect.left) + r.width / 2,
+                        y: (r.top - containerRect.top) + r.height / 2
+                    });
+                }
+            });
+
+            const chest = document.getElementById('treasureChestBtn');
+            if (chest) {
+                const r = chest.getBoundingClientRect();
+                points.push({
+                    x: (r.left - containerRect.left) + r.width / 2,
+                    y: (r.top - containerRect.top) + r.height / 2
+                });
+            }
+
+            if (points.length < 2) return;
+
+            let dAll = `M ${points[0].x} ${points[0].y}`;
+            for (let i = 1; i < points.length; i++) {
+                const prev = points[i - 1];
+                const curr = points[i];
+                const midY = (prev.y + curr.y) / 2;
+                dAll += ` C ${prev.x} ${midY}, ${curr.x} ${midY}, ${curr.x} ${curr.y}`;
+            }
+            bgPath.setAttribute('d', dAll);
+
+            const activeCount = Math.min(unlockedStep, points.length);
+            if (activeCount >= 2) {
+                let dActive = `M ${points[0].x} ${points[0].y}`;
+                for (let i = 1; i < activeCount; i++) {
+                    const prev = points[i - 1];
+                    const curr = points[i];
+                    const midY = (prev.y + curr.y) / 2;
+                    dActive += ` C ${prev.x} ${midY}, ${curr.x} ${midY}, ${curr.x} ${curr.y}`;
+                }
+                activePath.setAttribute('d', dActive);
+            } else {
+                activePath.setAttribute('d', '');
+            }
+        }
+
+        window.addEventListener('resize', drawMapPath);
+
+        // ==========================================================
+        // 5. التفاعل مع الأسئلة والتحقق من الإجابات
+        // ==========================================================
+        function openStation(stationId) {
+            if (stationId !== unlockedStep) return;
+
+            const st = stations.find(s => s.id === stationId);
+            if (!st) return;
+
+            activeStationId = stationId;
+            document.getElementById('modalStationBadge').innerText = st.badge;
+            document.getElementById('modalQuestionText').innerText = st.question;
+            document.getElementById('answerInput').value = '';
+            document.getElementById('hintContent').innerText = st.hint || 'فكّر شوية يا نادر وافتكر ذكرياتنا الحلوة ❤️';
+            document.getElementById('hintTextDisplay').classList.add('hidden');
+
+            const modal = document.getElementById('questionModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            setTimeout(() => document.getElementById('answerInput').focus(), 150);
+        }
+
+        function closeQuestionModal() {
+            const modal = document.getElementById('questionModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function revealHint() {
+            document.getElementById('hintTextDisplay').classList.remove('hidden');
+        }
+
+        function submitAnswer() {
+            const inputEl = document.getElementById('answerInput');
+            const userAnswer = inputEl.value.trim();
+
+            if (!userAnswer) {
+                const card = document.getElementById('questionModalCard');
+                card.classList.remove('shake-anim');
+                void card.offsetWidth;
+                card.classList.add('shake-anim');
+                inputEl.focus();
+                return;
+            }
+
+            const st = stations.find(s => s.id === activeStationId);
+            if (!st) return;
+
+            const isCorrect = checkAnswerMatch(userAnswer, st.answers);
+            closeQuestionModal();
+
+            if (isCorrect) {
+                playSound('success');
+                fireConfetti();
+                unlockedStep = st.id + 1;
+
+                const randomMsg = ENCOURAGING_MESSAGES[Math.floor(Math.random() * ENCOURAGING_MESSAGES.length)];
+                showFeedbackModal(
+                    true,
+                    st.id === 10 ? "🎉 فتحت صندوق الكنز!" : "إجابة صحيحة! ❤️",
+                    st.id === 10 ? "مبروك يا نادر! جاوبت الـ 10 محطات كلهم صح.. صندوق الكنز اتفتح دلوقتي!" : randomMsg,
+                    st.id === 10 ? "افتح الكنز 🎁" : "كمّل للمحطة اللي بعدها"
+                );
+            } else {
+                playSound('error');
+                unlockedStep = 1; // إعادة نادر للمحطة الأولى عند الخطأ
+                showFeedbackModal(
+                    false,
+                    "إجابة غلط للأسف! 💔",
+                    "ولا يهمك يا نادر.. حاول تركز وتفتكر تفاصيلنا مع لولا، اللعبة هترجعك للمحطة الأولى من تاني!",
+                    "ابدأ من الأول تاني 🔄"
+                );
+            }
+
+            renderMap();
+        }
+
+        function showFeedbackModal(isSuccess, title, message, btnText) {
+            const modal = document.getElementById('feedbackModal');
+            const iconBox = document.getElementById('feedbackIconContainer');
+            const titleEl = document.getElementById('feedbackTitle');
+            const msgEl = document.getElementById('feedbackMessage');
+            const btnEl = document.getElementById('feedbackActionBtn');
+
+            if (isSuccess) {
+                iconBox.className = 'w-24 h-24 mx-auto rounded-full flex items-center justify-center mb-4 bg-emerald-500/20 border-2 border-emerald-400 pop-in-anim';
+                iconBox.innerHTML = '<i class="fa-solid fa-heart text-4xl text-emerald-400"></i>';
+                titleEl.className = 'text-xl font-black mb-2 text-emerald-300';
+                btnEl.className = 'w-full py-3.5 rounded-2xl font-extrabold text-white text-base shadow-lg transition active:scale-95 cursor-pointer bg-gradient-to-l from-emerald-600 to-teal-700';
+            } else {
+                iconBox.className = 'w-24 h-24 mx-auto rounded-full flex items-center justify-center mb-4 bg-red-500/20 border-2 border-red-400 shake-anim';
+                iconBox.innerHTML = '<i class="fa-solid fa-heart-crack text-4xl text-red-400"></i>';
+                titleEl.className = 'text-xl font-black mb-2 text-red-400';
+                btnEl.className = 'w-full py-3.5 rounded-2xl font-extrabold text-white text-base shadow-lg transition active:scale-95 cursor-pointer bg-gradient-to-l from-red-600 to-red-800';
+            }
+
+            titleEl.innerText = title;
+            msgEl.innerText = message;
+            btnEl.innerText = btnText;
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeFeedbackModal() {
+            const modal = document.getElementById('feedbackModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+
+            if (unlockedStep > 10) {
+                openTreasureRevealModal();
+            }
+        }
+
+        // ==========================================================
+        // 6. فتح صندوق الكنز النهائي
+        // ==========================================================
+        function handleTreasureClick() {
+            if (unlockedStep > 10) {
+                openTreasureRevealModal();
+            } else {
+                const chestBtn = document.getElementById('treasureChestBtn');
+                chestBtn.classList.remove('shake-anim');
+                void chestBtn.offsetWidth;
+                chestBtn.classList.add('shake-anim');
+            }
+        }
+
+        function openTreasureRevealModal() {
+            playSound('treasure');
+            fireConfetti();
+            setTimeout(fireConfetti, 500);
+
+            document.getElementById('finalTreasureMessageDisplay').innerText = treasureMessage;
+
+            const photoWrap = document.getElementById('uploadedPhotoWrapper');
+            const imgEl = document.getElementById('treasureCoupleImg');
+            const noPhoto = document.getElementById('noPhotoPlaceholder');
+
+            if (couplePhotoDataUrl) {
+                imgEl.src = couplePhotoDataUrl;
+                photoWrap.classList.remove('hidden');
+                noPhoto.classList.add('hidden');
+            } else {
+                photoWrap.classList.add('hidden');
+                noPhoto.classList.remove('hidden');
+            }
+
+            const modal = document.getElementById('treasureModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeTreasureModal() {
+            const modal = document.getElementById('treasureModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // ==========================================================
+        // 7. نظام الإعدادات المحمي بكلمة سر "lola2026"
+        // ==========================================================
+        function switchView(viewName) {
+            const gameView = document.getElementById('gameView');
+            const settingsView = document.getElementById('settingsView');
+            const progressWrapper = document.getElementById('progressWrapper');
+
+            if (viewName === 'settings') {
+                if (!isSettingsUnlocked) {
+                    openPassModal();
+                    return;
+                }
+                populateSettingsForm();
+                gameView.classList.add('hidden');
+                progressWrapper.classList.add('hidden');
+                settingsView.classList.remove('hidden');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } else {
+                settingsView.classList.add('hidden');
+                gameView.classList.remove('hidden');
+                progressWrapper.classList.remove('hidden');
+                renderMap();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        function openPassModal() {
+            document.getElementById('lolaPassInput').value = '';
+            document.getElementById('passErrorMsg').classList.add('hidden');
+            const modal = document.getElementById('passModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => document.getElementById('lolaPassInput').focus(), 100);
+        }
+
+        function closePassModal() {
+            const modal = document.getElementById('passModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function verifyLolaPass() {
+            const val = document.getElementById('lolaPassInput').value.trim();
+            if (val === LOLA_SETTINGS_PASS) {
+                isSettingsUnlocked = true;
+                closePassModal();
+                switchView('settings');
+            } else {
+                document.getElementById('passErrorMsg').classList.remove('hidden');
+            }
+        }
+
+        // الضغط 3 مرات على العنوان لفتح نافذة كلمة السر
+        document.getElementById('brandTitleTrigger').addEventListener('click', () => {
+            secretClickCount++;
+            clearTimeout(secretClickTimer);
+            if (secretClickCount >= 3) {
+                secretClickCount = 0;
+                switchView('settings');
+            } else {
+                secretClickTimer = setTimeout(() => {
+                    secretClickCount = 0;
+                }, 900);
+            }
+        });
+
+        // ==========================================================
+        // 8. رفع وضغط الصورة في الإعدادات
+        // ==========================================================
+        function handlePhotoUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                const img = new Image();
+                img.onload = function () {
+                    const canvas = document.createElement('canvas');
+                    const MAX_DIM = 520;
+                    let width = img.width;
+                    let height = img.height;
+
+                    if (width > height) {
+                        if (width > MAX_DIM) {
+                            height *= MAX_DIM / width;
+                            width = MAX_DIM;
+                        }
+                    } else {
+                        if (height > MAX_DIM) {
+                            width *= MAX_DIM / height;
+                            height = MAX_DIM;
+                        }
+                    }
+
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    couplePhotoDataUrl = canvas.toDataURL('image/jpeg', 0.78);
+                    updateSetupPhotoPreview();
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function removeUploadedPhoto() {
+            couplePhotoDataUrl = "";
+            const input = document.getElementById('couplePhotoInput');
+            if (input) input.value = "";
+            updateSetupPhotoPreview();
+        }
+
+        function updateSetupPhotoPreview() {
+            const previewImg = document.getElementById('setupPhotoPreview');
+            const emptyIcon = document.getElementById('setupPhotoEmptyIcon');
+            const removeBtn = document.getElementById('removePhotoBtn');
+
+            if (couplePhotoDataUrl) {
+                previewImg.src = couplePhotoDataUrl;
+                previewImg.classList.remove('hidden');
+                emptyIcon.classList.add('hidden');
+                removeBtn.classList.remove('hidden');
+            } else {
+                previewImg.src = "";
+                previewImg.classList.add('hidden');
+                emptyIcon.classList.remove('hidden');
+                removeBtn.classList.add('hidden');
+            }
+        }
+
+        function populateSettingsForm() {
+            updateSetupPhotoPreview();
+            document.getElementById('setupTreasureMessage').value = treasureMessage;
+            document.getElementById('settingsStatusBanner').classList.add('hidden');
+
+            const container = document.getElementById('setupFieldsContainer');
+            container.innerHTML = '';
+
+            stations.forEach((st) => {
+                const card = document.createElement('div');
+                card.className = 'p-4 rounded-2xl bg-gray-900/95 border border-gray-800 space-y-2.5';
+                card.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-black text-red-400 flex items-center gap-1.5">
+                            <i class="fa-solid ${st.icon} text-blue-400"></i>
+                            <span>${st.badge}</span>
+                        </span>
+                        <span class="text-[11px] text-gray-500 font-bold">محطة ${st.id} من 10</span>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-gray-400 font-bold mb-1">نص السؤال:</label>
+                        <input type="text" id="setupQ_${st.id}" value="${st.question.replace(/"/g, '&quot;')}"
+                            class="w-full px-3 py-2.5 rounded-xl bg-black/80 border border-gray-700 focus:border-red-500 focus:outline-none text-xs sm:text-sm text-white font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-gray-400 font-bold mb-1">الإجابات الصحيحة المقبولة (افصلي بـ <span class="text-blue-400">,</span>):</label>
+                        <input type="text" id="setupAns_${st.id}" value="${st.answers.join(', ')}"
+                            placeholder="اكتبي الإجابة أو أكتر من صيغة..."
+                            class="w-full px-3 py-2.5 rounded-xl bg-black/80 border border-gray-700 focus:border-blue-500 focus:outline-none text-xs sm:text-sm text-blue-200 font-bold">
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-[11px] text-amber-400 font-bold shrink-0">تلميح:</span>
+                        <input type="text" id="setupHint_${st.id}" value="${(st.hint || '').replace(/"/g, '&quot;')}"
+                            placeholder="تلميح اختياري..."
+                            class="w-full px-2.5 py-1.5 rounded-lg bg-black/60 border border-gray-800 focus:border-amber-500 focus:outline-none text-xs text-gray-300">
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function collectSettingsFromForm() {
+            const msgVal = document.getElementById('setupTreasureMessage').value.trim();
+            if (msgVal) treasureMessage = msgVal;
+
+            stations.forEach((st) => {
+                const qEl = document.getElementById(`setupQ_${st.id}`);
+                const ansEl = document.getElementById(`setupAns_${st.id}`);
+                const hintEl = document.getElementById(`setupHint_${st.id}`);
+
+                if (qEl && qEl.value.trim()) st.question = qEl.value.trim();
+                if (ansEl) {
+                    const parsed = ansEl.value
+                        .split(/[,،/]/)
+                        .map(s => s.trim())
+                        .filter(s => s.length > 0);
+                    if (parsed.length > 0) st.answers = parsed;
+                }
+                if (hintEl) st.hint = hintEl.value.trim();
+            });
+        }
+
+        function saveSetupAndStart() {
+            collectSettingsFromForm();
+            unlockedStep = 1;
+            const banner = document.getElementById('settingsStatusBanner');
+            banner.innerText = "✅ تم حفظ التعديلات بنجاح! جاري الرجوع للخريطة...";
+            banner.classList.remove('hidden');
+
+            setTimeout(() => {
+                switchView('game');
+            }, 600);
+        }
+
+        function previewTreasureChestDirectly() {
+            collectSettingsFromForm();
+            openTreasureRevealModal();
+        }
+
+        function downloadStandaloneGame() {
+            collectSettingsFromForm();
+
+            const bakedConfig = {
+                treasureMessage: treasureMessage,
+                couplePhotoDataUrl: couplePhotoDataUrl,
+                stations: stations
+            };
+
+            const cloneDoc = document.documentElement.cloneNode(true);
+
+            // إغلاق الإعدادات وإرجاع العرض لوضع اللعب في النسخة المصدّرة
+            const gView = cloneDoc.querySelector('#gameView');
+            const sView = cloneDoc.querySelector('#settingsView');
+            const pWrap = cloneDoc.querySelector('#progressWrapper');
+            if (gView) gView.classList.remove('hidden');
+            if (sView) sView.classList.add('hidden');
+            if (pWrap) pWrap.classList.remove('hidden');
+
+            // تحديث البيانات المدمجة inside script#bakedGameData
+            const bakedScript = cloneDoc.querySelector('#bakedGameData');
+            if (bakedScript) {
+                bakedScript.textContent = `\n        window.__BAKED_LOLA_NADER_DATA__ = ${JSON.stringify(bakedConfig)};\n    `;
+            }
+
+            const finalHtml = '<!DOCTYPE html>\n' + cloneDoc.outerHTML;
+            const blob = new Blob([finalHtml], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'Lola_and_Nader_Treasure_Map_Ready.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            const banner = document.getElementById('settingsStatusBanner');
+            banner.innerText = "✅ تم تحميل ملف اللعبة جاهز لنادر! ارفعيه على tiiny.site وابعتيله اللينك.";
+            banner.classList.remove('hidden');
+        }
+
+        // تشغيل اللعبة مباشرة في وضع الخريطة عند التحميل
+        window.addEventListener('load', () => {
+            renderMap();
+        });
+    </script>
+</body>
+</html>
